@@ -86,3 +86,14 @@ nav .on{color:var(--acc)}
 .dots .dot.on{background:var(--acc);color:var(--on)}
 .rir{padding:6px 12px;border-radius:999px;background:var(--sand);font-size:13px;color:var(--mute)}
 .rir.on{background:var(--acc);color:var(--on)}
+/* Menu list: tinted icon tile, title, subtitle, chevron; drills into a page with a back chevron */
+.menu{padding:6px 16px}
+.menu>button{width:100%;display:flex;align-items:center;gap:14px;padding:10px 0;text-align:left;border-top:.5px solid var(--line)}
+.menu>button:first-child{border-top:0}
+.menu .tile{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.menu .col{flex:1;min-width:0}
+.menu .col small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu svg,.backbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.menu .chev{color:var(--mute);display:flex}.menu .chev svg{width:18px;height:18px}
+.t-sage{background:var(--sagel);color:var(--sagek)}.t-clay{background:var(--clayl);color:var(--clayk)}.t-blue{background:var(--bluel);color:var(--bluek)}.t-sand{background:var(--sand);color:var(--mute)}
+.backbtn{display:flex;align-items:center;margin:-8px 0 10px -8px;padding:4px;color:var(--acc)}

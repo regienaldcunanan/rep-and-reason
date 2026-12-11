@@ -5,6 +5,9 @@ import type { Goal, Profile as P } from '../db/db'
 import { CALORIE_FLOOR, estimateCalories, getProfile, macroTargets, saveProfile } from '../db/profile'
 import { LB, toDisplay } from '../lib/units'
 import { applyTheme, getTheme } from '../lib/theme'
+import { Icons } from '../Icons'
+
+type Section = 'body' | 'goal' | 'checkin' | 'prefs' | 'data'
 
 const GOALS: Goal[] = ['Build muscle', 'Lose fat', 'Maintain', 'Strength']
 const EXPERIENCE: P['experience'][] = ['Beginner', 'Intermediate', 'Advanced']
@@ -36,8 +39,10 @@ function Num({ label, value, onChange, unit }: { label: string; value: number | 
 export default function Profile() {
   const [p, setP] = useState<P | null>(null)
   const [theme, setTheme] = useState(getTheme())
+  const [section, setSection] = useState<Section | null>(null)
   useEffect(() => { getProfile().then(setP) }, [])
-  if (!p) return <h1>Profile and goals</h1>
+  useEffect(() => { window.scrollTo(0, 0) }, [section])
+  if (!p) return <h1>Profile</h1>
 
   /** Apply a change, recompute the estimate if the target is automatic, and save. */
   const update = (patch: Partial<P>) => {
@@ -52,12 +57,38 @@ export default function Profile() {
   const heightShown = p.heightCm === undefined ? undefined : r1(lb ? p.heightCm / 2.54 : p.heightCm)
   const weightShown = p.weightKg === undefined ? undefined : r1(toDisplay(p.weightKg, p.units))
 
+  const menu: [Section, string, string, keyof typeof Icons, string][] = [
+    ['body', 'Body stats', [weightShown !== undefined && `${weightShown} ${p.units}`, p.age !== undefined && `${p.age} yrs`, p.activity].filter(Boolean).join(' · '), 'body', 't-sage'],
+    ['goal', 'Goal and targets', [p.goal, p.hideCalories ? null : `${n0(p.calorieTarget)} kcal`, `${p.weeklyTarget} sessions a week`].filter(Boolean).join(' · '), 'target', 't-clay'],
+    ['checkin', 'Weekly check-in', 'Tune calories from your weight trend', 'check', 't-blue'],
+    ['prefs', 'Preferences', `${p.units} · ${theme} theme${p.hideCalories ? ' · calories hidden' : ''}`, 'prefs', 't-sand'],
+    ['data', 'Your data', 'Backup, restore and import', 'data', 't-sand'],
+  ]
+
+  if (!section) return (
+    <>
+      <h1>Profile</h1>
+      <h2>Settings</h2>
+      <div className="card menu">
+        {menu.map(([k, title, sub, icon, tint]) => (
+          <button key={k} onClick={() => setSection(k)}>
+            <span className={`tile ${tint}`}>{Icons[icon]}</span>
+            <span className="col"><span>{title}</span><small>{sub}</small></span>
+            <span className="chev">{Icons.chev}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  )
+
+  const title = menu.find(m => m[0] === section)![1]
   return (
     <>
-      <h1>Profile and goals</h1>
+      <button className="backbtn" aria-label="Back to Profile" onClick={() => setSection(null)}>{Icons.back}</button>
+      <h1>{title}</h1>
+      <div style={{ height: 18 }} />
 
-      <h2>Body stats</h2>
-      <div className="card">
+      {section === 'body' && <div className="card">
         <Num label="Age" unit="yrs" value={p.age} onChange={v => update({ age: v })} />
         <Num label="Height" unit={lb ? 'in' : 'cm'} value={heightShown} onChange={v => update({ heightCm: v === undefined ? undefined : lb ? v * 2.54 : v })} />
         <Num label="Weight" unit={p.units} value={weightShown} onChange={v => update({ weightKg: v === undefined ? undefined : lb ? v * LB : v })} />
@@ -67,10 +98,9 @@ export default function Profile() {
           <Chips items={ACTIVITY} value={p.activity} onChange={v => update({ activity: v })} /></div>
         <div className="li"><span>Experience</span><div style={{ height: 6 }} />
           <Chips items={EXPERIENCE} value={p.experience} onChange={v => update({ experience: v })} /></div>
-      </div>
+      </div>}
 
-      <h2>Goal</h2>
-      <div className="card">
+      {section === 'goal' && <div className="card">
         <Chips items={GOALS} value={p.goal} onChange={v => update({ goal: v })} />
         <div className="li row" style={{ marginTop: 12 }}>
           <div className="col"><span>Daily calories</span><small>{p.autoCalories ? (p.calorieAdjust ? 'Estimated from your stats, ' + (p.calorieAdjust > 0 ? '+' : '−') + Math.abs(p.calorieAdjust) + ' kcal from check-ins' : 'Estimated from your stats') : 'Set by you'}</small></div>
@@ -116,13 +146,11 @@ export default function Profile() {
         <small style={{ display: 'block', marginTop: 10 }}>
           Targets are estimates and never go below {n0(CALORIE_FLOOR)} kcal. If you have a medical condition or are pregnant, check with a doctor first.
         </small>
-      </div>
+      </div>}
 
-      <h2>Weekly check-in</h2>
-      <CheckinPanel mode="profile" />
+      {section === 'checkin' && <CheckinPanel mode="profile" />}
 
-      <h2>Preferences</h2>
-      <div className="card">
+      {section === 'prefs' && <div className="card">
         <div className="li"><span>Units</span>
           <div className="seg" style={{ margin: '6px 0 0' }}>
             {(['lb', 'kg'] as const).map(u => <button key={u} className={p.units === u ? 'on' : ''} onClick={() => update({ units: u })}>{u}</button>)}
@@ -137,10 +165,9 @@ export default function Profile() {
           <div className="col"><span>Hide calorie numbers</span><small>Show progress without the numbers</small></div>
           <button className={`sw ${p.hideCalories ? 'on' : ''}`} aria-label="Hide calorie numbers" onClick={() => update({ hideCalories: !p.hideCalories })} />
         </div>
-      </div>
+      </div>}
 
-      <h2>Your data</h2>
-      <DataPanel />
+      {section === 'data' && <DataPanel />}
     </>
   )
 }

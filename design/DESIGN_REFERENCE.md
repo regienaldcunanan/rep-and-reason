@@ -28,7 +28,7 @@ The real app must match the prototype's look, navigation and UI. When in doubt, 
 - **Health > Nutrition:** ring + macros; "Day complete" switch (insights wait for it); meal cards (Breakfast/Lunch/Dinner/Snacks) with kcal, per-item Remove, Add reveals Recents chips and Quick add; micronutrient bars as % of target (clay when under 60%).
 - **Health > Water:** big blue ring, Cup 250 ml / Bottle 500 ml buttons, Undo last cup.
 - **Health > Sleep:** bedtime/wake time inputs, computed total, 1-5 quality dots, 7-day column chart with average.
-- **Profile:** body stats list, goal chips (Build muscle/Lose fat/Maintain/Strength), calorie stepper (floor 1,500) with disclaimer, units lb/kg, theme light/auto/dark, "Hide calorie numbers" switch.
+- **Profile:** a menu list (pattern from `design/menu-sample.png`, in the prototype palette): each row has a 48px tinted icon tile (sage/clay/blue/sand), title, one-line muted summary and a chevron; tapping drills into a page with an accent back chevron and a large title. Sections: Body stats, Goal and targets, Weekly check-in, Preferences, Your data. Contents: body stats list, goal chips (Build muscle/Lose fat/Maintain/Strength), calorie stepper (floor 1,500) with disclaimer, units lb/kg, theme light/auto/dark, "Hide calorie numbers" switch.
 
 ## Behaviors to preserve
 - Weight steps 5 lb or about 2.5 kg (5.5116 lb internally, displayed rounded to 0.5 kg). Unit toggle converts display only.

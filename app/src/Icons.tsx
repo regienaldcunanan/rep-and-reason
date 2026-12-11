@@ -1,0 +1,10 @@
+const Svg = ({ children }: { children: React.ReactNode }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>
+)
+export const Icons = {
+  flame: <Svg><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 2 2 2-.5-3 .5-5.5 1-8z" /></Svg>,
+  home: <Svg><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" /></Svg>,
+  gym: <Svg><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" /><path d="M3.5 12h0M20.5 12h0" /></Svg>,
+  out: <Svg><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /><path d="M7 12h2.5l1.5-3 2 6 1.5-3H17" /></Svg>,
+  me: <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></Svg>,
+}

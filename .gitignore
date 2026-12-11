@@ -1,0 +1,4 @@
+.playwright-mcp
+.vercel
+node_modules
+dist

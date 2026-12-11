@@ -104,7 +104,7 @@ export default function Home({ go }: { go: Go }) {
 
   const head = (
     <div>
-      <div><small>{new Date().toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}</small><h1>Today</h1></div>
+      <div><h1>Today</h1><small>{new Date().toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}</small></div>
     </div>
   )
   if (!s) return head

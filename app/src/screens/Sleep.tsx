@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { SleepLog } from '../db/db'
 import DayNav from '../components/DayNav'
 import { dayKey, dayLabel, shiftDay } from '../lib/dates'
-import { bedtimeSpread, daysBack, hm, lastWeek, saveSleep, sleepFor, sleepHours } from '../lib/sleep'
+import { bedtimeSpread, hm, lastWeek, saveSleep, sleepFor, sleepHours } from '../lib/sleep'
 
 const DEFAULTS = { bed: '23:00', wake: '07:00' }
 

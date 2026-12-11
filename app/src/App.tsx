@@ -76,7 +76,7 @@ export default function App() {
         <div>
           {TABS.map(([k, l]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>
-              {Icons[k]}{l}<i />
+              {Icons[k]}{l}
             </button>
           ))}
         </div>

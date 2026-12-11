@@ -32,9 +32,11 @@ export default function ExerciseLibrary({ onBack }: { onBack: () => void }) {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: 'flex-start' }}><button className="ghost" onClick={onBack}>‹ Programs</button>
-        <button className="btn" onClick={() => { setForm('new'); setNote('') }}>New exercise</button></div>
-      <h1 style={{ marginTop: 12 }}>Exercise library</h1>
+      <div className="row" style={{ justifyContent: 'flex-start' }}><button className="ghost" onClick={onBack}>‹ Programs</button></div>
+      <div className="row" style={{ marginTop: 12, alignItems: 'center' }}>
+        <h1 style={{ paddingRight: 0 }}>Exercise library</h1>
+        <button className="btn" style={{ flex: 'none', padding: '9px 16px' }} onClick={() => { setForm('new'); setNote('') }}>New exercise</button>
+      </div>
       <small>{all.length} exercises, {all.filter(e => e.custom).length} custom</small>
 
       {form && (

@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { db, type Exercise, type Program } from '../db/db'
-import { ACTIVE_KEY, resolveActive, setActiveProgram } from '../lib/activeProgram'
+import { resolveActive, setActiveProgram } from '../lib/activeProgram'
 import ExerciseLibrary from './ExerciseLibrary'
+import Sortable from '../components/Sortable'
+import { Icons } from '../Icons'
 import { MUSCLES, groupMuscles } from '../lib/exercises'
 import { TEMPLATES, buildFromTemplate, defaultSlot } from '../lib/templates'
 
@@ -36,6 +38,7 @@ export default function Programs({ seg }: { seg: ReactNode }) {
   const [open, setOpen] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
+  const [confirmDel, setConfirmDel] = useState<number | null>(null)
   const [view, setView] = useState<'list' | 'library' | 'new'>('list')
 
   const refresh = async () => {
@@ -92,28 +95,33 @@ export default function Programs({ seg }: { seg: ReactNode }) {
 
         <div className="card">
           {day.exercises.length === 0 && <small>No exercises yet. Add a muscle group below.</small>}
-          {day.exercises.map((slot, i) => {
+          <Sortable
+            label={i => { const sl = day.exercises[i]; return `Reorder ${(sl.exerciseId !== undefined && byId.get(sl.exerciseId)?.name) || sl.muscle || 'exercise'}` }}
+            onMove={(from, to) => {
+              patchDay(d => { const ex = [...d.exercises]; const [m] = ex.splice(from, 1); ex.splice(to, 0, m); return { ...d, exercises: ex } })
+              // keep the open row open as it moves, and shift the others
+              setOpen(o => o === null ? null : o === from ? to : from < o && o <= to ? o - 1 : to <= o && o < from ? o + 1 : o)
+            }}
+            items={day.exercises.map((slot, i) => {
             const ex = slot.exerciseId !== undefined ? byId.get(slot.exerciseId) : undefined
-            const muscle = ex?.muscle ?? slot.muscle
-            if (!muscle) return null
+            const muscle = ex?.muscle ?? slot.muscle ?? 'Exercise'
             const alts = lib.filter(e => e.muscle === muscle)
             const isOpen = open === i
             // choosing the first movement for an empty slot also takes that movement's own default sets, reps and rest
             const choose = (a: Exercise) => patchEx(i, ex ? { exerciseId: a.id! } : defaultSlot(a))
-            return (
-              <div className="li" key={i}>
-                <div className="row">
-                  <div className="col"><small>{muscle}</small>
+            return { key: i, node: (
+              <>
+                <button className="row sort-tap" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : i)}>
+                  <div className="col" style={{ minWidth: 0 }}><small>{muscle}</small>
                     {ex ? <span>{ex.name}</span> : <span className="mute">No movement chosen</span>}
-                    <small>{slot.sets} sets, {slot.repLo}–{slot.repHi} reps, {slot.restSec} s rest</small></div>
-                  <div className="row" style={{ gap: 6 }}>
-                    {ex && alts.length > 1 && <button className="ghost" onClick={() => { const n = alts[(alts.indexOf(ex) + 1) % alts.length]; patchEx(i, { exerciseId: n.id! }) }}>Swap</button>}
-                    <button className="ghost" onClick={() => setOpen(isOpen ? null : i)}>{isOpen ? 'Done' : ex ? 'Edit' : 'Choose'}</button>
+                    <small>{slot.sets} sets, {slot.repLo}–{slot.repHi} reps, {slot.restSec} s rest</small>
+                    {slot.note && !isOpen && <small className="note" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>Note</b> {slot.note}</small>}
                   </div>
-                </div>
+                  <span className={`disc ${isOpen ? 'open' : ''}`}>{Icons.chev}</span>
+                </button>
                 {isOpen && (
                   <div style={{ marginTop: 8 }}>
-                    <small>Pick the movement</small>
+                    <small>Movement</small>
                     <div className="chips" style={{ marginTop: 6 }}>
                       {alts.map(a => <button key={a.id} className={a.id === ex?.id ? 'on' : ''} onClick={() => choose(a)}>{a.name}</button>)}
                       {alts.length === 0 && <small>No {muscle.toLowerCase()} movements in the library yet. Add one in the Exercise library.</small>}
@@ -122,16 +130,20 @@ export default function Programs({ seg }: { seg: ReactNode }) {
                     <Step label="Min reps" value={slot.repLo} onChange={d => { const lo = Math.max(1, slot.repLo + d); patchEx(i, { repLo: lo, repHi: Math.max(lo, slot.repHi) }) }} />
                     <Step label="Max reps" value={slot.repHi} onChange={d => patchEx(i, { repHi: Math.max(slot.repLo, slot.repHi + d) })} />
                     <Step label="Rest" value={slot.restSec} text={`${slot.restSec} s`} onChange={d => patchEx(i, { restSec: Math.min(600, Math.max(15, slot.restSec + d * 15)) })} />
+                    <div className="li">
+                      <small>Note</small>
+                      <textarea className="txt" rows={2} style={{ marginTop: 6 }} aria-label="Exercise note" placeholder="Seat height, grip, tempo…"
+                        value={slot.note ?? ''} onChange={e => patchEx(i, { note: e.target.value || undefined })} />
+                      <small style={{ display: 'block', marginTop: 4 }}>Shown on this exercise every time you train it.</small>
+                    </div>
                     <div className="row" style={{ marginTop: 10, justifyContent: 'flex-start' }}>
-                      <button className="ghost" disabled={i === 0} onClick={() => { patchDay(d => ({ ...d, exercises: move(d.exercises, i, -1) })); setOpen(i - 1) }}>Move up</button>
-                      <button className="ghost" disabled={i === day.exercises.length - 1} onClick={() => { patchDay(d => ({ ...d, exercises: move(d.exercises, i, 1) })); setOpen(i + 1) }}>Move down</button>
                       <button className="ghost" onClick={() => { patchDay(d => ({ ...d, exercises: d.exercises.filter((_, k) => k !== i) })); setOpen(null) }}>Remove</button>
                     </div>
                   </div>
                 )}
-              </div>
-            )
-          })}
+              </>
+            ) }
+          })} />
         </div>
 
         {adding ? (
@@ -227,12 +239,25 @@ export default function Programs({ seg }: { seg: ReactNode }) {
       {archived.length > 0 && (
         <>
           <h2><button onClick={() => setShowArchived(!showArchived)}>Archived ({archived.length}) {showArchived ? '▴' : '▾'}</button></h2>
-          {showArchived && archived.map(p => (
-            <div className="card row" key={p.id}>
-              <span>{p.name}</span>
-              <button className="ghost" onClick={async () => { await db.programs.put({ ...p, archived: false }); refresh() }}>Restore</button>
+          {showArchived && (
+            <div className="card">
+              {archived.map(p => (
+                <div className="li row" key={p.id}>
+                  <div className="col" style={{ minWidth: 0 }}><span>{p.name}</span>
+                    {confirmDel === p.id && <small>Deletes the program for good. Logged workouts stay in your history.</small>}</div>
+                  <div className="row" style={{ gap: 6, flex: 'none' }}>
+                    {confirmDel === p.id ? <>
+                      <button className="ghost" onClick={() => setConfirmDel(null)}>Cancel</button>
+                      <button className="ghost" style={{ color: 'var(--clayk)' }} onClick={async () => { await db.programs.delete(p.id!); setConfirmDel(null); refresh() }}>Delete</button>
+                    </> : <>
+                      <button className="ghost" onClick={async () => { await db.programs.put({ ...p, archived: false }); refresh() }}>Restore</button>
+                      <button className="ghost" onClick={() => setConfirmDel(p.id!)}>Delete</button>
+                    </>}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </>
       )}
     </>

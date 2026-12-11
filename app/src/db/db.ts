@@ -27,7 +27,7 @@ export interface Profile {
 export interface Checkin { date: string; ratePct: number; delta: number; applied: boolean }
 export interface Program { id?: number; name: string; archived: boolean; days: ProgramDay[] }
 /** A muscle slot in a program day. exerciseId is unset until a movement is chosen. */
-export interface Slot { exerciseId?: number; muscle?: string; sets: number; repLo: number; repHi: number; restSec: number; warmup?: boolean } // warmup: no longer used, kept so older saved programs still load
+export interface Slot { exerciseId?: number; muscle?: string; sets: number; repLo: number; repHi: number; restSec: number; note?: string }
 export interface ProgramDay { name: string; exercises: Slot[] }
 export interface Exercise {
   id?: number; name: string; muscle: string; equipment: string; compound: boolean; custom: boolean

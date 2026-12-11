@@ -57,6 +57,7 @@ export default function History({ unit, onChanged }: { unit: Unit; onChanged: ()
                   {groups.map(id => (
                     <div key={id} style={{ marginBottom: 10 }}>
                       <b>{names.get(id)?.name ?? 'Removed exercise'}</b>
+                      {(() => { const n = sets.find(s => s.exerciseId === id && s.note)?.note; return n && <small className="note"><b>Note</b> {n}</small> })()}
                       {sets.filter(s => s.exerciseId === id).map(s => (
                         <div className="row" key={s.id} style={{ margin: '6px 0' }}>
                           <small style={{ minWidth: 54 }}>{LABEL[s.type]}{s.repsL !== undefined ? ` · L${s.repsL} R${s.repsR}` : ''}{effortLabel(s) ? ` · ${effortLabel(s)}` : ''}</small>

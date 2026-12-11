@@ -19,6 +19,9 @@ interface DEx {
   repLo: number; repHi: number; restSec: number
   last: { w: number; r: number[]; sides?: Sides[] } | null
   uni?: boolean // one side at a time
+  pnote?: string    // the program's note for this exercise (set in Programs)
+  lastNote?: string // what you noted last session
+  note?: string     // this session's note; saved with the first logged set
   prev: number[] // e1RM of earlier sessions, oldest first
   sets: DSet[]
 }
@@ -59,9 +62,11 @@ async function buildEx(ex: Exercise, t: Omit<Slot, 'exerciseId'>, deloads?: stri
     sides: lastWork.map(x => (x.repsL !== undefined && x.repsR !== undefined ? { l: x.repsL, r: x.repsR } : null)),
   } : null
   const uni = isUnilateral(ex)
+  const lastNote = sess.length ? sess[sess.length - 1].sets.find(x => x.note)?.note : undefined
   const blank = (t: SetType, r: number): DSet => (uni ? sides({ w: 0, r, t, d: false }, r, r) : { w: 0, r, t, d: false })
   return {
     exerciseId: ex.id!, name: ex.name, muscle: ex.muscle, uni,
+    ...(t.note ? { pnote: t.note } : {}), ...(lastNote ? { lastNote } : {}),
     repLo: t.repLo, repHi: t.repHi, restSec: t.restSec, last, prev,
     sets: [
       ...Array.from({ length: t.sets }, (_, k) => (last ? fromLast(blank('work', 0), last, k, uni) : blank('work', t.repLo))),
@@ -79,7 +84,7 @@ export default function Workout({ seg }: { seg: ReactNode }) {
     try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') } catch { return null }
   })
   const [rest, setRest] = useState(0)
-  const [picker, setPicker] = useState<{ mode: 'add' | 'swap'; i: number; muscle: string } | null>(null)
+  const [picker, setPicker] = useState<{ muscle: string } | null>(null) // the Add an exercise panel
   const [msg, setMsg] = useState('')
   const [creating, setCreating] = useState(false)
   const [deloads, setDeloads] = useState<string[]>([])
@@ -141,20 +146,17 @@ export default function Workout({ seg }: { seg: ReactNode }) {
 
   async function pick(ex: Exercise) {
     if (!picker) return
-    let built = await buildEx(ex, picker.mode === 'swap' && draft
-      ? { sets: draft.ex[picker.i].sets.length, repLo: draft.ex[picker.i].repLo, repHi: draft.ex[picker.i].repHi, restSec: draft.ex[picker.i].restSec }
-      : defaultSlot(ex), deloads)
+    let built = await buildEx(ex, defaultSlot(ex), deloads)
     if (draft?.date) built = { ...built, sets: built.sets.map(x => ({ ...x, d: true })) }
-    setDraft(d => d && {
-      ...d, ex: picker.mode === 'swap' ? d.ex.map((e, k) => (k === picker.i ? built : e)) : [...d.ex, built],
-    })
+    setDraft(d => d && { ...d, ex: [...d.ex, built] })
     setPicker(null)
   }
 
   async function finish() {
     if (!draft) return
-    const rows = draft.ex.flatMap(e => e.sets.filter(s => s.d).map(s => ({
+    const rows = draft.ex.flatMap(e => e.sets.filter(s => s.d).map((s, k) => ({
       exerciseId: e.exerciseId, weightKg: s.w, reps: s.r, type: s.t,
+      ...(k === 0 && e.note?.trim() ? { note: e.note.trim() } : {}),
       ...(e.uni && s.rl !== undefined && s.rr !== undefined ? { repsL: s.rl, repsR: s.rr } : {}),
       ...(s.rir !== undefined ? { rir: s.rir } : {}), ...(s.rpe !== undefined ? { rpe: s.rpe } : {}),
     })))
@@ -239,6 +241,8 @@ export default function Workout({ seg }: { seg: ReactNode }) {
                   : `Last time: ${fmtWeight(e.last.w, unit)} ${unit} × ${e.uni && e.last.sides?.some(Boolean)
                     ? e.last.r.map((r, k) => { const sd = e.last!.sides?.[k]; return sd ? `${sd.l}/${sd.r}` : r }).join(', ') + ' (L/R)'
                     : e.last.r.join(', ')}`}</small>
+                {e.pnote && <small className="note"><b>Program note</b> {e.pnote}</small>}
+                {e.lastNote && <small className="note"><b>Last note</b> {e.lastNote}</small>}
               </div>
               <button className={`rir ${e.uni ? 'on' : ''}`} aria-pressed={!!e.uni} title="One side at a time: log left and right reps"
                 onClick={() => toggleUni(i)}>L / R</button>
@@ -307,7 +311,14 @@ export default function Workout({ seg }: { seg: ReactNode }) {
                 <span style={{ minWidth: 56, fontSize: 14 }}>{e.sets.length} {e.sets.length === 1 ? 'set' : 'sets'}</span>
                 <button aria-label="Add a set" onClick={() => patch(i, x => ({ ...x, sets: [...x.sets, { ...x.sets[x.sets.length - 1], d: !!draft.date, rir: undefined, rpe: undefined }] }))}>+</button>
               </div>
+              {e.note === undefined && <button className="ghost" style={{ marginLeft: 'auto' }} onClick={() => patch(i, x => ({ ...x, note: '' }))}>Add note</button>}
             </div>
+            {e.note !== undefined && (
+              <textarea className="txt" rows={2} style={{ marginTop: 10 }} aria-label={`Note for ${e.name}`} placeholder="How it felt, setup, what to change next time…"
+                autoFocus={e.note === ''} value={e.note}
+                onChange={ev => patch(i, x => ({ ...x, note: ev.target.value }))}
+                onBlur={ev => { if (!ev.target.value.trim()) patch(i, x => ({ ...x, note: undefined })) }} />
+            )}
             {cue && (
               <div style={{ marginTop: 12 }}>
                 <span className={`cue ${cue.kind}`}>{cue.label}</span>
@@ -320,7 +331,7 @@ export default function Workout({ seg }: { seg: ReactNode }) {
 
       {picker && (
         <div className="card">
-          <div className="row"><b>{picker.mode === 'swap' ? 'Swap exercise' : 'Add exercise'}</b><button className="ghost" onClick={() => setPicker(null)}>Close</button></div>
+          <div className="row"><b>Add exercise</b><button className="ghost" onClick={() => setPicker(null)}>Close</button></div>
           <div style={{ margin: '10px 0 4px' }}><MuscleSelect value={picker.muscle} onChange={m => setPicker({ ...picker, muscle: m })} options={muscles} /></div>
           {list.map(x => <button key={x.id} className="li row pick" onClick={() => pick(x)}><span>{x.name}</span><small>{x.equipment}</small></button>)}
           <button className="ghost" style={{ marginTop: 10 }} onClick={() => setCreating(true)}>New exercise</button>
@@ -331,7 +342,7 @@ export default function Workout({ seg }: { seg: ReactNode }) {
         <ExerciseForm defaultMuscle={picker.muscle} existing={library} onCancel={() => setCreating(false)}
           onSave={async x => { const ex = await addExercise(x); setLibrary(l => [...l, ex]); setCreating(false); await pick(ex) }} />
       )}
-      <button className="ghost" style={{ width: '100%', padding: 12 }} onClick={() => setPicker({ mode: 'add', i: -1, muscle: 'Chest' })}>Add an exercise</button>
+      <button className="ghost" style={{ width: '100%', padding: 12 }} onClick={() => setPicker({ muscle: 'Chest' })}>Add an exercise</button>
       <div className="g2" style={{ marginTop: 10 }}>
         <button className="ghost" style={{ padding: 12 }} onClick={() => { setRest(0); setDraft(null); setMsg('Workout discarded') }}>Discard</button>
         <button className="btn" onClick={finish}>{draft.date ? 'Save workout' : 'Finish workout'}</button>

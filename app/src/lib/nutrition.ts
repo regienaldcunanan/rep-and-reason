@@ -7,7 +7,6 @@ export const SUGGEST: Record<string, string> = {
   k: 'A banana or a baked potato', b12: 'Salmon or eggs', d: 'Salmon or fortified milk',
 }
 
-export const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d }
 
 /** Day totals. An entry's stored values are per serving, so each is scaled by its servings. */
 export function totals(entries: MealEntry[]) {

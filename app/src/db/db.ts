@@ -26,15 +26,19 @@ export interface Profile {
 /** One weekly check-in: the trend as % of bodyweight per week, and what you chose. */
 export interface Checkin { date: string; ratePct: number; delta: number; applied: boolean }
 export interface Program { id?: number; name: string; archived: boolean; days: ProgramDay[] }
-export interface Slot { exerciseId: number; sets: number; repLo: number; repHi: number; restSec: number; warmup?: boolean }
+/** A muscle slot in a program day. exerciseId is unset until a movement is chosen. */
+export interface Slot { exerciseId?: number; muscle?: string; sets: number; repLo: number; repHi: number; restSec: number; warmup?: boolean } // warmup: no longer used, kept so older saved programs still load
 export interface ProgramDay { name: string; exercises: Slot[] }
 export interface Exercise {
   id?: number; name: string; muscle: string; equipment: string; compound: boolean; custom: boolean
   secondary?: string[] // muscles that get half credit toward weekly hard sets
   defaults?: { sets: number; repLo: number; repHi: number; restSec: number } // used when added to a program or workout
+  unilateral?: boolean // one side at a time: sets log left and right reps. Unset = guessed from the name
 }
 export interface WorkoutLog { id?: number; date: string; programId?: number; dayName?: string }
-export interface SetLog { id?: number; workoutId: number; exerciseId: number; weightKg: number; reps: number; type: SetType; rpe?: number; rir?: number; note?: string }
+export interface SetLog { id?: number; workoutId: number; exerciseId: number; weightKg: number; reps: number; type: SetType; rpe?: number; rir?: number; note?: string
+  repsL?: number; repsR?: number // one-side-at-a-time sets; reps is then the weaker side, so progression waits for both
+}
 /** Per-serving values. micros are percent of daily value (mg, fe, ca, k, b12, d). */
 export interface Food {
   id?: number; name: string; serving?: string

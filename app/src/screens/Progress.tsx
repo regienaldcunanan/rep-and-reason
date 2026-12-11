@@ -52,7 +52,7 @@ export default function Progress({ seg }: { seg: ReactNode }) {
     db.profile.get(1).then(pr => setDeload(!!pr?.deloadWeeks?.includes(weekKeyOf(new Date()))))
     Promise.all([db.programs.toArray(), db.exercises.toArray()]).then(([ps, exs]) => {
       const prog = resolveActive(ps), by = new Map(exs.map(e => [e.id!, e.muscle]))
-      setPlanned([...new Set((prog?.days ?? []).flatMap(d => d.exercises.map(x => by.get(x.exerciseId)!)).filter(Boolean))])
+      setPlanned([...new Set((prog?.days ?? []).flatMap(d => d.exercises.map(x => x.exerciseId !== undefined ? by.get(x.exerciseId) : x.muscle)).filter((m): m is string => !!m))])
     })
   }, [])
 
@@ -119,7 +119,7 @@ export default function Progress({ seg }: { seg: ReactNode }) {
 
       <h2>Hard sets this week</h2>
       <div className="card">
-        <small>The shaded band is the {LO}–{HI} set target range. Warm-up and drop sets aren't counted.</small>
+        <small>The shaded band is the {LO}–{HI} set target range. Drop sets aren't counted.</small>
         {muscles.map(([m, n]) => (
           <div className="m" key={m}>
             <div className="row"><span>{m}</span><small>{n} sets{n < LO ? ', a bit under' : n > HI ? ', above range' : ''}</small></div>

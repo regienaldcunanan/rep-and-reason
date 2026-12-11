@@ -45,7 +45,7 @@ export async function loadStats(): Promise<Stats> {
 
   const lifts: Lift[] = []
   for (const [exId, sessMap] of by) {
-    const sessions: Session[] = [...sessMap.entries()].sort((a, b) => a[0] - b[0]).map(([workoutId, ss]) => ({
+    const sessions: Session[] = [...sessMap.entries()].sort((a, b) => (dateOf.get(a[0]) ?? '').localeCompare(dateOf.get(b[0]) ?? '') || a[0] - b[0]).map(([workoutId, ss]) => ({
       workoutId, date: dateOf.get(workoutId)!,
       e1rm: Math.max(...ss.map(s => e1rm(s.weightKg, s.reps))),
       top: Math.max(...ss.map(s => s.weightKg)),
@@ -62,6 +62,6 @@ export async function loadStats(): Promise<Stats> {
       plateau: isPlateau(sessions.filter(s => !isDeload(s.date, deloads)).map(s => s.e1rm)),
     })
   }
-  lifts.sort((a, b) => b.sessions[b.sessions.length - 1].workoutId - a.sessions[a.sessions.length - 1].workoutId)
+  lifts.sort((a, b) => b.sessions[b.sessions.length - 1].date.localeCompare(a.sessions[a.sessions.length - 1].date))
   return { lifts, weekly, weekStart: start }
 }

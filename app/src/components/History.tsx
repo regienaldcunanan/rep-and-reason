@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react'
 import { db, type Exercise, type SetLog, type WorkoutLog } from '../db/db'
 import { counts } from '../lib/progress'
 import { fmtWeight, stepKg, type Unit } from '../lib/units'
+import { effortLabel } from '../lib/workoutPrefs'
 
 const LABEL: Record<SetLog['type'], string> = { work: 'Work', warmup: 'Warm-up', drop: 'Drop', failure: 'Failure' }
+/** Change reps by d. A one-side set moves both sides, keeping reps as the weaker side. */
+const reps = (s: SetLog, d: number): Partial<SetLog> => s.repsL !== undefined && s.repsR !== undefined
+  ? { repsL: Math.max(0, s.repsL + d), repsR: Math.max(0, s.repsR + d), reps: Math.max(0, Math.min(s.repsL, s.repsR) + d) }
+  : { reps: Math.max(0, s.reps + d) }
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
 /** Past workouts. Fix a mistyped weight or rep count, remove a set, or delete a whole session. */
@@ -19,7 +24,7 @@ export default function History({ unit, onChanged }: { unit: Unit; onChanged: ()
     const [ws, sets, exs] = await Promise.all([db.workouts.toArray(), db.sets.toArray(), db.exercises.toArray()])
     const by = new Map<number, SetLog[]>()
     for (const s of sets) by.set(s.workoutId, [...(by.get(s.workoutId) ?? []), s])
-    setRows(ws.sort((a, b) => b.id! - a.id!).map(w => ({ w, sets: (by.get(w.id!) ?? []).sort((a, b) => a.id! - b.id!) })))
+    setRows(ws.sort((a, b) => b.date.localeCompare(a.date) || b.id! - a.id!).map(w => ({ w, sets: (by.get(w.id!) ?? []).sort((a, b) => a.id! - b.id!) })))
     setNames(new Map(exs.map(e => [e.id!, e])))
   }
   useEffect(() => { load() }, [])
@@ -54,16 +59,16 @@ export default function History({ unit, onChanged }: { unit: Unit; onChanged: ()
                       <b>{names.get(id)?.name ?? 'Removed exercise'}</b>
                       {sets.filter(s => s.exerciseId === id).map(s => (
                         <div className="row" key={s.id} style={{ margin: '6px 0' }}>
-                          <small style={{ minWidth: 54 }}>{LABEL[s.type]}{s.rir !== undefined ? ` · ${s.rir}R` : ''}</small>
+                          <small style={{ minWidth: 54 }}>{LABEL[s.type]}{s.repsL !== undefined ? ` · L${s.repsL} R${s.repsR}` : ''}{effortLabel(s) ? ` · ${effortLabel(s)}` : ''}</small>
                           <div className="step">
                             <button aria-label="Less weight" onClick={() => patch(s, { weightKg: Math.max(0, s.weightKg - step) })}>−</button>
                             <span>{fmtWeight(s.weightKg, unit)} {unit}</span>
                             <button aria-label="More weight" onClick={() => patch(s, { weightKg: s.weightKg + step })}>+</button>
                           </div>
                           <div className="step">
-                            <button aria-label="Fewer reps" onClick={() => patch(s, { reps: Math.max(0, s.reps - 1) })}>−</button>
+                            <button aria-label="Fewer reps" onClick={() => patch(s, reps(s, -1))}>−</button>
                             <span>{s.reps}</span>
-                            <button aria-label="More reps" onClick={() => patch(s, { reps: s.reps + 1 })}>+</button>
+                            <button aria-label="More reps" onClick={() => patch(s, reps(s, 1))}>+</button>
                           </div>
                           <button className="ghost" aria-label="Remove set" onClick={() => removeSet(s)}>✕</button>
                         </div>

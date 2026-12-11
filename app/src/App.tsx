@@ -11,8 +11,8 @@ import Nutrition from './screens/Nutrition'
 import Sleep from './screens/Sleep'
 import Home from './screens/Home'
 
-type Tab = 'home' | 'gym' | 'out' | 'me'
-const TABS: [Tab, string][] = [['home', 'Home'], ['gym', 'Training'], ['out', 'Health'], ['me', 'Profile']]
+type Tab = 'home' | 'gym' | 'out'
+const TABS: [Tab, string][] = [['home', 'Home'], ['gym', 'Training'], ['out', 'Health']]
 
 function Seg<T extends string>({ items, value, onChange }: { items: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
@@ -40,6 +40,11 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [sub, setSub] = useState<string>()
   const [first, setFirst] = useState<boolean | null>(null) // null while checking whether this is a brand-new install
+  const [open, setOpen] = useState(false)      // profile panel slid in
+  const [opens, setOpens] = useState(0)        // remounts Profile on each open, so it starts at its menu with fresh data
+  const [dirty, setDirty] = useState(false)    // a setting changed while the panel was open
+  const [rev, setRev] = useState(0)            // remounts the current screen after such a change
+  useEffect(() => { document.body.style.overflow = open ? 'hidden' : '' }, [open])
   useEffect(() => {
     (async () => {
       const seen = localStorage.getItem(ONBOARDED_KEY) === '1' || !!(await db.profile.get(1)) || (await db.workouts.count()) > 0 || (await db.meals.count()) > 0
@@ -50,15 +55,24 @@ export default function App() {
   if (first) return <Onboarding onDone={() => setFirst(false)} />
   /** Switch tab, optionally landing on a specific sub-screen (used by the Home tiles). */
   const go = (t: Tab, s?: string) => { setTab(t); setSub(s); scrollTo(0, 0) }
+  const openProfile = () => { setOpens(n => n + 1); setDirty(false); setOpen(true) }
+  const closeProfile = () => { setOpen(false); if (dirty) setRev(n => n + 1) }
   return (
-    <>
-      <div id="app">
-        {tab === 'home' && <Home go={go} />}
-        {tab === 'gym' && <Gym initial={sub} />}
-        {tab === 'out' && <Out initial={sub} />}
-        {tab === 'me' && <Profile />}
+    <div className={open ? 'pushed' : ''}>
+      <div id="app" aria-hidden={open}>
+        <button className="avatar" aria-label="Profile and settings" onClick={openProfile}>{Icons.me}</button>
+        <div key={rev}>
+          {tab === 'home' && <Home go={go} />}
+          {tab === 'gym' && <Gym initial={sub} />}
+          {tab === 'out' && <Out initial={sub} />}
+        </div>
       </div>
-      <nav>
+      <aside id="profile-sheet" className="sheet" aria-hidden={!open} inert={!open}>
+        <div className="sheet-in">
+          {opens > 0 && <Profile key={opens} onClose={closeProfile} onChanged={() => setDirty(true)} />}
+        </div>
+      </aside>
+      <nav aria-hidden={open}>
         <div>
           {TABS.map(([k, l]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>
@@ -67,6 +81,6 @@ export default function App() {
           ))}
         </div>
       </nav>
-    </>
+    </div>
   )
 }

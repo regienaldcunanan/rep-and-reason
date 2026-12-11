@@ -59,7 +59,7 @@ export async function loadReview(now: Date, waterGoalMl: number): Promise<Review
   let prs = 0
   for (const per of best.values()) {
     let top = 0
-    for (const [wid, v] of [...per.entries()].sort((a, b) => a[0] - b[0])) {
+    for (const [wid, v] of [...per.entries()].sort((a, b) => (dateOf.get(a[0]) ?? '').localeCompare(dateOf.get(b[0]) ?? '') || a[0] - b[0])) {
       if (top > 0 && v > top + 1e-6 && mineIds.has(wid)) prs++
       top = Math.max(top, v)
     }

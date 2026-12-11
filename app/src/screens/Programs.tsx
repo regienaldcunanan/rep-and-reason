@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { db, type Exercise, type Program } from '../db/db'
 import { ACTIVE_KEY, resolveActive, setActiveProgram } from '../lib/activeProgram'
 import ExerciseLibrary from './ExerciseLibrary'
-import { TEMPLATES, buildFromTemplate, defaultFor, defaultSlot } from '../lib/templates'
+import { MUSCLES, groupMuscles } from '../lib/exercises'
+import { TEMPLATES, buildFromTemplate, defaultSlot } from '../lib/templates'
 
 const move = <T,>(a: T[], i: number, d: number): T[] => {
   const j = i + d
@@ -35,7 +36,7 @@ export default function Programs({ seg }: { seg: ReactNode }) {
   const [open, setOpen] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
-  const [view, setView] = useState<'list' | 'library'>('list')
+  const [view, setView] = useState<'list' | 'library' | 'new'>('list')
 
   const refresh = async () => {
     const ps = await db.programs.toArray()
@@ -69,7 +70,7 @@ export default function Programs({ seg }: { seg: ReactNode }) {
 
     return (
       <>
-        <div className="row"><button className="ghost" onClick={() => { setEditId(null); refresh() }}>‹ Programs</button>
+        <div className="row" style={{ justifyContent: 'flex-start' }}><button className="ghost" onClick={() => { setEditId(null); refresh() }}>‹ Programs</button>
           {activeId === prog.id ? <span className="pill">Active</span> : <button className="ghost" onClick={() => makeActive(prog.id!)}>Make active</button>}</div>
         <h1 style={{ marginTop: 12 }}>Edit program</h1>
         <input className="txt" aria-label="Program name" style={{ margin: '10px 0' }} value={prog.name} onChange={e => save({ ...prog, name: e.target.value })} />
@@ -92,31 +93,34 @@ export default function Programs({ seg }: { seg: ReactNode }) {
         <div className="card">
           {day.exercises.length === 0 && <small>No exercises yet. Add a muscle group below.</small>}
           {day.exercises.map((slot, i) => {
-            const ex = byId.get(slot.exerciseId)
-            if (!ex) return null
-            const alts = lib.filter(e => e.muscle === ex.muscle)
+            const ex = slot.exerciseId !== undefined ? byId.get(slot.exerciseId) : undefined
+            const muscle = ex?.muscle ?? slot.muscle
+            if (!muscle) return null
+            const alts = lib.filter(e => e.muscle === muscle)
             const isOpen = open === i
+            // choosing the first movement for an empty slot also takes that movement's own default sets, reps and rest
+            const choose = (a: Exercise) => patchEx(i, ex ? { exerciseId: a.id! } : defaultSlot(a))
             return (
               <div className="li" key={i}>
                 <div className="row">
-                  <div className="col"><small>{ex.muscle}</small><span>{ex.name}</span>
+                  <div className="col"><small>{muscle}</small>
+                    {ex ? <span>{ex.name}</span> : <span className="mute">No movement chosen</span>}
                     <small>{slot.sets} sets, {slot.repLo}–{slot.repHi} reps, {slot.restSec} s rest</small></div>
                   <div className="row" style={{ gap: 6 }}>
-                    <button className="ghost" onClick={() => { const n = alts[(alts.indexOf(ex) + 1) % alts.length]; patchEx(i, { exerciseId: n.id! }) }}>Swap</button>
-                    <button className="ghost" onClick={() => setOpen(isOpen ? null : i)}>{isOpen ? 'Done' : 'Edit'}</button>
+                    {ex && alts.length > 1 && <button className="ghost" onClick={() => { const n = alts[(alts.indexOf(ex) + 1) % alts.length]; patchEx(i, { exerciseId: n.id! }) }}>Swap</button>}
+                    <button className="ghost" onClick={() => setOpen(isOpen ? null : i)}>{isOpen ? 'Done' : ex ? 'Edit' : 'Choose'}</button>
                   </div>
                 </div>
                 {isOpen && (
                   <div style={{ marginTop: 8 }}>
                     <small>Pick the movement</small>
                     <div className="chips" style={{ marginTop: 6 }}>
-                      {alts.map(a => <button key={a.id} className={a.id === ex.id ? 'on' : ''} onClick={() => patchEx(i, { exerciseId: a.id! })}>{a.name}</button>)}
+                      {alts.map(a => <button key={a.id} className={a.id === ex?.id ? 'on' : ''} onClick={() => choose(a)}>{a.name}</button>)}
+                      {alts.length === 0 && <small>No {muscle.toLowerCase()} movements in the library yet. Add one in the Exercise library.</small>}
                     </div>
                     <Step label="Sets" value={slot.sets} onChange={d => patchEx(i, { sets: Math.min(10, Math.max(1, slot.sets + d)) })} />
                     <Step label="Min reps" value={slot.repLo} onChange={d => { const lo = Math.max(1, slot.repLo + d); patchEx(i, { repLo: lo, repHi: Math.max(lo, slot.repHi) }) }} />
                     <Step label="Max reps" value={slot.repHi} onChange={d => patchEx(i, { repHi: Math.max(slot.repLo, slot.repHi + d) })} />
-                    <div className="li row"><div className="col"><span>Warm-up set</span><small>Adds one at half of last weight</small></div>
-                      <button className={`sw ${slot.warmup ? 'on' : ''}`} aria-label="Warm-up set" onClick={() => patchEx(i, { warmup: !slot.warmup })} /></div>
                     <Step label="Rest" value={slot.restSec} text={`${slot.restSec} s`} onChange={d => patchEx(i, { restSec: Math.min(600, Math.max(15, slot.restSec + d * 15)) })} />
                     <div className="row" style={{ marginTop: 10, justifyContent: 'flex-start' }}>
                       <button className="ghost" disabled={i === 0} onClick={() => { patchDay(d => ({ ...d, exercises: move(d.exercises, i, -1) })); setOpen(i - 1) }}>Move up</button>
@@ -133,10 +137,18 @@ export default function Programs({ seg }: { seg: ReactNode }) {
         {adding ? (
           <div className="card">
             <div className="row"><b>Add a muscle group</b><button className="ghost" onClick={() => setAdding(false)}>Close</button></div>
-            <small style={{ display: 'block', marginTop: 4 }}>It's added with its default movement, which you can swap afterwards.</small>
-            <div className="chips" style={{ marginTop: 10 }}>
-              {muscles.map(m => <button key={m} onClick={() => { const e = defaultFor(m, lib); if (e) patchDay(d => ({ ...d, exercises: [...d.exercises, defaultSlot(e)] })); setAdding(false) }}>{m}</button>)}
-            </div>
+            <small style={{ display: 'block', marginTop: 4 }}>It's added empty. Choose the movement next.</small>
+            {groupMuscles([...MUSCLES.filter(m => m !== 'Other'), ...muscles.filter(m => !MUSCLES.includes(m))]).map(([g, ms]) => (
+              <div key={g}>
+                <div className="grp">{g}</div>
+                <div className="chips" style={{ marginBottom: 4 }}>
+                  {ms.map(m => <button key={m} onClick={() => {
+                    patchDay(d => ({ ...d, exercises: [...d.exercises, { muscle: m, sets: 3, repLo: 8, repHi: 12, restSec: 90 }] }))
+                    setOpen(day.exercises.length); setAdding(false)
+                  }}>{m}</button>)}
+                </div>
+              </div>
+            ))}
           </div>
         ) : <button className="ghost" style={{ width: '100%', padding: 12 }} onClick={() => setAdding(true)}>Add a muscle group</button>}
       </>
@@ -146,17 +158,48 @@ export default function Programs({ seg }: { seg: ReactNode }) {
   /* ================= Library ================= */
   if (view === 'library') return <ExerciseLibrary onBack={() => { db.exercises.toArray().then(setLib); setView('list') }} />
 
+  /* ================= New program: templates or blank ================= */
+  if (view === 'new') {
+    const t = TEMPLATES[tpl]
+    const preview = buildFromTemplate(t, lib)
+    const pday = preview.days[Math.min(tplDay, preview.days.length - 1)]
+    const make = async (p: Program) => { setView('list'); await create(p) }
+    return (
+      <>
+        <div className="row" style={{ justifyContent: 'flex-start' }}><button className="ghost" onClick={() => setView('list')}>‹ Programs</button></div>
+        <h1 style={{ marginTop: 12 }}>New program</h1>
+        <small>Start from a template and adjust any movement, or build your own.</small>
+
+        <h2>Templates</h2>
+        {TEMPLATES.map((x, i) => (
+          <button key={x.name} className={`card pick ${i === tpl ? 'on' : ''}`} onClick={() => { setTpl(i); setTplDay(0) }}>
+            <div className="row"><b>{x.name}</b><small>{Object.keys(x.days).length} days</small></div>
+            <small>{Object.keys(x.days).join(', ')}</small>
+          </button>
+        ))}
+        <h2>{t.name}</h2>
+        <div className="chips">{preview.days.map((d, k) => <button key={d.name} className={k === tplDay ? 'on' : ''} onClick={() => setTplDay(k)}>{d.name}</button>)}</div>
+        <div className="card">
+          {pday.exercises.map(s => { const e = s.exerciseId !== undefined ? byId.get(s.exerciseId) : undefined; return e && (
+            <div className="li row" key={s.exerciseId}>
+              <div className="col"><small>{e.muscle}</small><span>{e.name}</span><small>{s.sets} sets, {s.repLo}–{s.repHi} reps, {s.restSec} s rest</small></div>
+            </div>) })}
+        </div>
+        <div className="g2">
+          <button className="ghost" style={{ padding: 12 }} onClick={() => make({ name: 'New program', archived: false, days: [{ name: 'Day 1', exercises: [] }] })}>Start from scratch</button>
+          <button className="btn" onClick={() => make(buildFromTemplate(t, lib))}>Use {t.name}</button>
+        </div>
+      </>
+    )
+  }
+
   /* ================= List ================= */
   const live = programs.filter(p => !p.archived)
   const archived = programs.filter(p => p.archived)
-  const t = TEMPLATES[tpl]
-  const preview = buildFromTemplate(t, lib)
-  const pday = preview.days[Math.min(tplDay, preview.days.length - 1)]
 
   return (
     <>
       <h1>Programs</h1>
-      <small>Pick a template, then adjust any movement.</small>
       {seg}
 
       <button className="card pick" onClick={() => setView('library')}>
@@ -178,25 +221,8 @@ export default function Programs({ seg }: { seg: ReactNode }) {
         </div>
       ))}
 
-      <h2>Templates</h2>
-      {TEMPLATES.map((x, i) => (
-        <button key={x.name} className={`card pick ${i === tpl ? 'on' : ''}`} onClick={() => { setTpl(i); setTplDay(0) }}>
-          <div className="row"><b>{x.name}</b><small>{Object.keys(x.days).length} days</small></div>
-          <small>{Object.keys(x.days).join(', ')}</small>
-        </button>
-      ))}
-      <h2>{t.name}</h2>
-      <div className="chips">{preview.days.map((d, k) => <button key={d.name} className={k === tplDay ? 'on' : ''} onClick={() => setTplDay(k)}>{d.name}</button>)}</div>
-      <div className="card">
-        {pday.exercises.map(s => { const e = byId.get(s.exerciseId); return e && (
-          <div className="li row" key={s.exerciseId}>
-            <div className="col"><small>{e.muscle}</small><span>{e.name}</span><small>{s.sets} sets, {s.repLo}–{s.repHi} reps, {s.restSec} s rest</small></div>
-          </div>) })}
-      </div>
-      <div className="g2">
-        <button className="ghost" style={{ padding: 12 }} onClick={() => create(buildFromTemplate(t, lib))}>Copy and edit</button>
-        <button className="ghost" style={{ padding: 12 }} onClick={() => create({ name: 'New program', archived: false, days: [{ name: 'Day 1', exercises: [] }] })}>Start from scratch</button>
-      </div>
+      {live.length === 0 && <div className="card"><b>No programs yet</b><p className="mute" style={{ marginTop: 4 }}>Create one from a template or from scratch.</p></div>}
+      <button className="btn" style={{ width: '100%', marginTop: 4 }} onClick={() => { setTpl(0); setTplDay(0); setView('new') }}>New program</button>
 
       {archived.length > 0 && (
         <>

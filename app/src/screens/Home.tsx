@@ -14,7 +14,7 @@ import { loadStats, weekStart } from '../lib/stats'
 import { weekKeyOf } from '../lib/deload'
 import { waterToday } from '../lib/water'
 
-type Go = (tab: 'home' | 'gym' | 'out' | 'me', sub?: string) => void
+type Go = (tab: 'home' | 'gym' | 'out', sub?: string) => void
 interface Snapshot {
   profile: Profile
   t: ReturnType<typeof totals>
@@ -52,11 +52,11 @@ async function load(): Promise<Snapshot> {
   const comp = new Map(lib.map(e => [e.id!, e.compound]))
   const muscleOf = new Map(lib.map(e => [e.id!, e.muscle]))
   const plan = day && {
-    name: day.name, exercises: day.exercises.length,
+    name: day.name, exercises: day.exercises.filter(x => x.exerciseId !== undefined).length,
     sets: day.exercises.reduce((a, x) => a + x.sets, 0),
     minutes: Math.max(5, Math.round(day.exercises.reduce((a, x) => a + x.sets * (x.restSec + 45), 0) / 300) * 5),
   }
-  const compounds = day ? day.exercises.filter(x => comp.get(x.exerciseId)).length : 0
+  const compounds = day ? day.exercises.filter(x => x.exerciseId !== undefined && comp.get(x.exerciseId)).length : 0
   let draft: Snapshot['draft'] = null
   try {
     const d = JSON.parse(localStorage.getItem('fitness.draft') ?? 'null')
@@ -84,7 +84,7 @@ async function load(): Promise<Snapshot> {
   const insights = [
     recoveryInsight(sleep ? sleepHours(sleep.bed, sleep.wake) : null, day && { name: day.name, compounds: compounds, sets: plan!.sets }, trainedToday),
     stalledInsight(stats.lifts.find(l => l.plateau)?.exercise.name, calPct, sleepAvg),
-    undertrainedInsight(stats.weekly, [...new Set((prog?.days ?? []).flatMap(d => d.exercises.map(x => muscleOf.get(x.exerciseId)!)).filter(Boolean))], new Date(), !!profile.deloadWeeks?.includes(weekKeyOf(new Date()))),
+    undertrainedInsight(stats.weekly, [...new Set((prog?.days ?? []).flatMap(d => d.exercises.map(x => x.exerciseId !== undefined ? muscleOf.get(x.exerciseId) : x.muscle)).filter((m): m is string => !!m))], new Date(), !!profile.deloadWeeks?.includes(weekKeyOf(new Date()))),
     trainingDayCalories(trainedToday, complete(today), t.kcal, profile.calorieTarget),
     ...nutritionInsights(t, target.protein, complete(today), t.kcal > 0, meals.some(m => m.date === today && !m.micros)),
   ]

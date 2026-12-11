@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Exercise } from '../db/db'
-import { EQUIPMENT, MUSCLES, nameTaken, type ExerciseInput } from '../lib/exercises'
+import MuscleSelect from './MuscleSelect'
+import { EQUIPMENT, MUSCLES, groupMuscles, isUnilateral, looksUnilateral, nameTaken, type ExerciseInput } from '../lib/exercises'
 import { secondaryOf } from '../lib/muscles'
 
 type Defaults = NonNullable<Exercise['defaults']>
@@ -27,11 +28,13 @@ export default function ExerciseForm({ initial, defaultMuscle, existing, onSave,
   const [secondary, setSecondary] = useState<string[]>(initial ? secondaryOf(initial) : [])
   const [defaults, setDefaults] = useState<Defaults | undefined>(initial?.defaults)
   const [error, setError] = useState('')
+  const [uni, setUni] = useState(initial ? isUnilateral(initial) : false)
+  const [uniTouched, setUniTouched] = useState(!!initial)
 
   const submit = () => {
     if (!name.trim()) return setError('Give the exercise a name.')
     if (nameTaken(name, existing, initial?.id)) return setError('An exercise with that name already exists.')
-    onSave({ name, muscle, equipment, compound, secondary: secondary.filter(m => m !== muscle), defaults })
+    onSave({ name, muscle, equipment, compound, secondary: secondary.filter(m => m !== muscle), defaults, unilateral: uni })
   }
   const d = defaults ?? FALLBACK(compound)
   const set = (p: Partial<Defaults>) => setDefaults({ ...d, ...p })
@@ -40,18 +43,22 @@ export default function ExerciseForm({ initial, defaultMuscle, existing, onSave,
     <div className="card">
       <b>{initial ? 'Edit exercise' : 'New exercise'}</b>
       <input className="txt" style={{ margin: '10px 0' }} aria-label="Exercise name" placeholder="Name" value={name}
-        onChange={e => { setName(e.target.value); setError('') }} />
+        onChange={e => { setName(e.target.value); setError(''); if (!uniTouched) setUni(looksUnilateral(e.target.value)) }} />
       <small>Main muscle</small>
-      <div className="chips" style={{ marginTop: 6 }}>
-        {MUSCLES.map(m => <button key={m} className={m === muscle ? 'on' : ''} onClick={() => setMuscle(m)}>{m}</button>)}
-      </div>
+      <div style={{ margin: '6px 0 12px' }}><MuscleSelect value={muscle} onChange={setMuscle} options={MUSCLES.includes(muscle) ? MUSCLES : [...MUSCLES, muscle]} label="Main muscle" /></div>
       <small>Also works (counts as half a set)</small>
-      <div className="chips" style={{ marginTop: 6 }}>
-        {MUSCLES.filter(m => m !== muscle).map(m => (
-          <button key={m} aria-pressed={secondary.includes(m)} className={secondary.includes(m) ? 'on' : ''}
-            onClick={() => setSecondary(s => (s.includes(m) ? s.filter(x => x !== m) : [...s, m]))}>{m}</button>
-        ))}
-      </div>
+      {groupMuscles(MUSCLES.filter(m => m !== muscle)).map(([g, ms]) => (
+        <div key={g}>
+          <div className="grp">{g}</div>
+          <div className="chips" style={{ marginBottom: 4 }}>
+            {ms.map(m => (
+              <button key={m} aria-pressed={secondary.includes(m)} className={secondary.includes(m) ? 'on' : ''}
+                onClick={() => setSecondary(s => (s.includes(m) ? s.filter(x => x !== m) : [...s, m]))}>{m}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div style={{ height: 8 }} />
       <small>Equipment</small>
       <div className="chips" style={{ marginTop: 6 }}>
         {EQUIPMENT.map(q => <button key={q} className={q === equipment ? 'on' : ''} onClick={() => setEquipment(q)}>{q}</button>)}
@@ -60,6 +67,10 @@ export default function ExerciseForm({ initial, defaultMuscle, existing, onSave,
       <div className="seg" style={{ margin: '6px 0 0' }}>
         <button className={compound ? 'on' : ''} onClick={() => setCompound(true)}>Compound</button>
         <button className={!compound ? 'on' : ''} onClick={() => setCompound(false)}>Isolation</button>
+      </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <div className="col"><span>One side at a time</span><small>Log left and right reps for each set</small></div>
+        <button className={`sw ${uni ? 'on' : ''}`} aria-label="One side at a time" onClick={() => { setUni(!uni); setUniTouched(true) }} />
       </div>
       <div className="row" style={{ marginTop: 12 }}>
         <div className="col"><span>Own defaults</span><small>{defaults ? 'Used when you add it to a program' : 'Using the standard ones for its type'}</small></div>

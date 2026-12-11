@@ -29,9 +29,12 @@ export async function mergeBackup(b: Backup): Promise<MergeResult> {
       foodMap.set(f.id, id)
     }
     const progNames = new Set((await db.programs.toArray()).map(p => p.name.trim().toLowerCase()))
-    for (const p of b.data.programs as unknown as { id: number; name: string; archived: boolean; days: { name: string; exercises: { exerciseId: number }[] }[] }[]) {
+    for (const p of b.data.programs as unknown as { id: number; name: string; archived: boolean; days: { name: string; exercises: { exerciseId?: number; muscle?: string }[] }[] }[]) {
       if (progNames.has(p.name.trim().toLowerCase())) continue
-      const days = p.days.map(d => ({ ...d, exercises: d.exercises.filter(x => exMap.has(x.exerciseId)).map(x => ({ ...x, exerciseId: exMap.get(x.exerciseId)! })) }))
+      const days = p.days.map(d => ({ ...d, exercises: d.exercises
+        // slots with no movement chosen yet are kept as they are
+        .filter(x => x.exerciseId === undefined ? !!x.muscle : exMap.has(x.exerciseId))
+        .map(x => (x.exerciseId === undefined ? x : { ...x, exerciseId: exMap.get(x.exerciseId)! })) }))
       const { id: _i, ...rest } = p
       await db.programs.add({ ...rest, days } as never); res.programs++
     }
@@ -84,6 +87,9 @@ export function parseCsv(text: string): string[][] {
 }
 
 const GUESS: [RegExp, string][] = [
+  [/wrist/i, 'Forearms'], [/hammer|reverse curl|reverse ez/i, 'Brachialis'], [/external rotation|internal rotation|rotator|cuban/i, 'Rotator cuff'],
+  [/serratus|scap/i, 'Serratus'], [/oblique|woodchop|pallof|side bend/i, 'Obliques'], [/adduct/i, 'Adductors'], [/abduct/i, 'Abductors'],
+  [/tibialis|tib raise/i, 'Tibialis'], [/neck/i, 'Neck'], [/back extension|hyperextension|good morning/i, 'Lower back'], [/knee raise|hip flexion/i, 'Hip flexors'],
   [/bench|chest|fly|push[- ]?up|pec/i, 'Chest'], [/pull[- ]?up|chin|pulldown|lat /i, 'Lats'], [/row/i, 'Mid-back'], [/shrug/i, 'Traps'],
   [/deadlift|romanian|rdl|hamstring|leg curl/i, 'Hamstrings'], [/squat|leg press|leg extension|lunge/i, 'Quads'], [/hip thrust|glute/i, 'Glutes'],
   [/calf/i, 'Calves'], [/curl/i, 'Biceps'], [/tricep|pushdown|skull|dip|extension/i, 'Triceps'], [/lateral|side raise/i, 'Side delts'],

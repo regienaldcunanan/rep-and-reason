@@ -8,7 +8,7 @@ This is the purpose check for the whole build. Before and after any feature work
 
 ## 1. Run your workouts
 - Loads today's workout from the active split (e.g. Pull day).
-- Each exercise shows last session's weight and reps. Log weight, reps and set type (warm-up, working, drop, failure) in a few taps.
+- Each exercise shows last session's weight and reps. Log weight, reps and set type (working, drop, failure; warm-ups were removed at the user's request) in a few taps.
 - Rest timer between sets.
 - After each exercise, a cue: Ready to increase, Hold, or Plateau.
 
@@ -47,7 +47,7 @@ This is the purpose check for the whole build. Before and after any feature work
 
 ## Scope additions (built on the user's instruction to "build everything that supports the main purpose")
 Each one serves one of the five things above. Flagged here so the scope stays honest.
-- **Training depth (1, 2, 3):** RIR after a set, optional warm-up set per exercise, secondary-muscle credit (half a set) in weekly hard sets, deload weeks that pause plateau checks and cues, per-exercise defaults, editable built-in exercises, editable workout history.
+- **Training depth (1, 2, 3):** RIR or RPE after a set (user picks the scale, or off), rest timer can be turned off, logging a workout afterwards for a past date (for training without the phone), added muscles start with no movement until one is chosen, secondary-muscle credit (half a set) in weekly hard sets, deload weeks that pause plateau checks and cues, per-exercise defaults, editable built-in exercises, a deeper muscle list (rotator cuff, brachialis, forearms, serratus, obliques, hip flexors, adductors, abductors, tibialis, neck) with matching built-in exercises, one-side-at-a-time exercises with left and right reps, editable workout history.
 - **Outside the gym (4):** edit past days (food, water, sleep), recipes, a larger starter food list, optional online food lookup, custom water sizes, 7-day trend charts, body measurements.
 - **Connect the dots (5):** an "undertrained muscle" insight from Thursday on, plus the weekly calorie check-in, backup reminder and weekly review.
 - **Setup and safety:** first-run onboarding, merge restore, Strong CSV import, installable PNG icons.

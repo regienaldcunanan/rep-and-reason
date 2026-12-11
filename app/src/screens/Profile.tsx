@@ -6,6 +6,7 @@ import { CALORIE_FLOOR, estimateCalories, getProfile, macroTargets, saveProfile 
 import { LB, toDisplay } from '../lib/units'
 import { applyTheme, getTheme } from '../lib/theme'
 import { Icons } from '../Icons'
+import { getEffort, getRestTimer, setEffort, setRestTimer, type Effort } from '../lib/workoutPrefs'
 
 type Section = 'body' | 'goal' | 'checkin' | 'prefs' | 'data'
 
@@ -36,20 +37,23 @@ function Num({ label, value, onChange, unit }: { label: string; value: number | 
   )
 }
 
-export default function Profile() {
+export default function Profile({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
   const [p, setP] = useState<P | null>(null)
   const [theme, setTheme] = useState(getTheme())
   const [section, setSection] = useState<Section | null>(null)
+  const [restOn, setRestOn] = useState(getRestTimer)
+  const [effort, setEffortS] = useState(getEffort)
   useEffect(() => { getProfile().then(setP) }, [])
-  useEffect(() => { window.scrollTo(0, 0) }, [section])
-  if (!p) return <h1>Profile</h1>
+  useEffect(() => { document.getElementById('profile-sheet')?.scrollTo(0, 0) }, [section])
+  const back = (to: () => void, label: string) => <button className="backbtn" aria-label={label} onClick={to}>{Icons.back}</button>
+  if (!p) return <>{back(onClose, 'Close profile')}<h1>Profile</h1></>
 
   /** Apply a change, recompute the estimate if the target is automatic, and save. */
   const update = (patch: Partial<P>) => {
     let next = { ...p, ...patch }
     if (patch.goal && patch.goal !== p.goal) next = { ...next, calorieAdjust: 0, lastCheckin: undefined } // new goal, fresh start
     if (next.autoCalories) next = { ...next, calorieTarget: estimateCalories(next) }
-    setP(next); saveProfile(next)
+    setP(next); saveProfile(next); onChanged()
   }
   const lb = p.units === 'lb'
   const m = macroTargets(p)
@@ -61,12 +65,13 @@ export default function Profile() {
     ['body', 'Body stats', [weightShown !== undefined && `${weightShown} ${p.units}`, p.age !== undefined && `${p.age} yrs`, p.activity].filter(Boolean).join(' · '), 'body', 't-sage'],
     ['goal', 'Goal and targets', [p.goal, p.hideCalories ? null : `${n0(p.calorieTarget)} kcal`, `${p.weeklyTarget} sessions a week`].filter(Boolean).join(' · '), 'target', 't-clay'],
     ['checkin', 'Weekly check-in', 'Tune calories from your weight trend', 'check', 't-blue'],
-    ['prefs', 'Preferences', `${p.units} · ${theme} theme${p.hideCalories ? ' · calories hidden' : ''}`, 'prefs', 't-sand'],
+    ['prefs', 'Preferences', [p.units, `${theme} theme`, restOn ? null : 'rest timer off', effort === 'off' ? null : effort.toUpperCase(), p.hideCalories ? 'calories hidden' : null].filter(Boolean).join(' · '), 'prefs', 't-sand'],
     ['data', 'Your data', 'Backup, restore and import', 'data', 't-sand'],
   ]
 
   if (!section) return (
     <>
+      {back(onClose, 'Close profile')}
       <h1>Profile</h1>
       <h2>Settings</h2>
       <div className="card menu">
@@ -84,7 +89,7 @@ export default function Profile() {
   const title = menu.find(m => m[0] === section)![1]
   return (
     <>
-      <button className="backbtn" aria-label="Back to Profile" onClick={() => setSection(null)}>{Icons.back}</button>
+      {back(() => setSection(null), 'Back to Profile')}
       <h1>{title}</h1>
       <div style={{ height: 18 }} />
 
@@ -148,7 +153,7 @@ export default function Profile() {
         </small>
       </div>}
 
-      {section === 'checkin' && <CheckinPanel mode="profile" />}
+      {section === 'checkin' && <CheckinPanel mode="profile" onChanged={onChanged} />}
 
       {section === 'prefs' && <div className="card">
         <div className="li"><span>Units</span>
@@ -158,7 +163,17 @@ export default function Profile() {
         </div>
         <div className="li"><span>Theme</span>
           <div className="seg" style={{ margin: '6px 0 0' }}>
-            {(['light', 'auto', 'dark'] as const).map(t => <button key={t} className={theme === t ? 'on' : ''} onClick={() => { applyTheme(t); setTheme(t) }}>{t}</button>)}
+            {(['light', 'auto', 'dark'] as const).map(t => <button key={t} className={theme === t ? 'on' : ''} onClick={() => { applyTheme(t); setTheme(t); onChanged() }}>{t}</button>)}
+          </div>
+        </div>
+        <div className="row li">
+          <div className="col"><span>Rest timer</span><small>Counts down after each checked set</small></div>
+          <button className={`sw ${restOn ? 'on' : ''}`} aria-label="Rest timer" onClick={() => { setRestTimer(!restOn); setRestOn(!restOn); onChanged() }} />
+        </div>
+        <div className="li"><span>Effort per set</span>
+          <small style={{ display: 'block' }}>Asked after each working set. RPE 10 is the same as 0 reps left.</small>
+          <div className="seg" style={{ margin: '6px 0 0' }}>
+            {([['rir', 'RIR'], ['rpe', 'RPE'], ['off', 'Off']] as [Effort, string][]).map(([k, l]) => <button key={k} className={effort === k ? 'on' : ''} onClick={() => { setEffort(k); setEffortS(k); onChanged() }}>{l}</button>)}
           </div>
         </div>
         <div className="row li">

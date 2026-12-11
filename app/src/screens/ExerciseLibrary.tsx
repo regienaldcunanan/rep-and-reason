@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ExerciseForm from '../components/ExerciseForm'
+import MuscleSelect from '../components/MuscleSelect'
 import { db, type Exercise } from '../db/db'
 import { EQUIPMENT, addExercise, inUse, saveExercise } from '../lib/exercises'
 
@@ -28,11 +29,10 @@ export default function ExerciseLibrary({ onBack }: { onBack: () => void }) {
     if (await inUse(e.id!)) { setNote(`${e.name} is used in a program or your history, so it can't be deleted.`); setConfirm(null); return }
     await db.exercises.delete(e.id!); setConfirm(null); setNote(''); refresh()
   }
-  const chip = (label: string, on: boolean, set: () => void) => <button key={label} className={on ? 'on' : ''} onClick={set}>{label}</button>
 
   return (
     <>
-      <div className="row"><button className="ghost" onClick={onBack}>‹ Programs</button>
+      <div className="row" style={{ justifyContent: 'flex-start' }}><button className="ghost" onClick={onBack}>‹ Programs</button>
         <button className="btn" onClick={() => { setForm('new'); setNote('') }}>New exercise</button></div>
       <h1 style={{ marginTop: 12 }}>Exercise library</h1>
       <small>{all.length} exercises, {all.filter(e => e.custom).length} custom</small>
@@ -46,9 +46,26 @@ export default function ExerciseLibrary({ onBack }: { onBack: () => void }) {
       )}
 
       <input className="txt" style={{ margin: '12px 0 10px' }} aria-label="Search exercises" placeholder="Search exercises" value={q} onChange={e => setQ(e.target.value)} />
-      <div className="chips">{['All', ...muscles].map(m => chip(m, m === muscle, () => setMuscle(m)))}</div>
-      <div className="chips">{['All', ...equipment].map(m => chip(m, m === equip, () => setEquip(m)))}</div>
-      <div className="chips">{(['All', 'Compound', 'Isolation'] as Kind[]).map(k => chip(k, k === kind, () => setKind(k)))}</div>
+      <div className="filters">
+        <MuscleSelect value={muscle} onChange={setMuscle} options={muscles} allLabel="All muscles" label="Filter by muscle" />
+        <label className="sel">
+          <select aria-label="Filter by equipment" value={equip} onChange={e => setEquip(e.target.value)}>
+            <option value="All">All equipment</option>
+            {equipment.map(q => <option key={q} value={q}>{q}</option>)}
+          </select>
+        </label>
+        <label className="sel">
+          <select aria-label="Filter by type" value={kind} onChange={e => setKind(e.target.value as Kind)}>
+            <option value="All">All types</option><option value="Compound">Compound</option><option value="Isolation">Isolation</option>
+          </select>
+        </label>
+      </div>
+      {(muscle !== 'All' || equip !== 'All' || kind !== 'All') && (
+        <div className="row" style={{ margin: '-4px 0 10px' }}>
+          <small>{list.length} {list.length === 1 ? 'match' : 'matches'}</small>
+          <button className="ghost" onClick={() => { setMuscle('All'); setEquip('All'); setKind('All') }}>Clear filters</button>
+        </div>
+      )}
 
       {note && <small role="status" style={{ display: 'block', marginBottom: 10, color: 'var(--clayk)' }}>{note}</small>}
       <div className="card">

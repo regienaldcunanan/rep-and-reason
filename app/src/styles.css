@@ -97,3 +97,36 @@ nav .on{color:var(--acc)}
 .menu .chev{color:var(--mute);display:flex}.menu .chev svg{width:18px;height:18px}
 .t-sage{background:var(--sagel);color:var(--sagek)}.t-clay{background:var(--clayl);color:var(--clayk)}.t-blue{background:var(--bluel);color:var(--bluek)}.t-sand{background:var(--sand);color:var(--mute)}
 .backbtn{display:flex;align-items:center;margin:-8px 0 10px -8px;padding:4px;color:var(--acc)}
+/* Profile: avatar top right of every page; tapping slides the page left and the profile panel in from the right */
+#app{position:relative}
+.avatar{position:absolute;top:28px;right:20px;width:36px;height:36px;border-radius:50%;background:var(--sagel);color:var(--sagek);display:flex;align-items:center;justify-content:center;z-index:1}
+.avatar svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#app h1{padding-right:44px}
+#app,nav{transition:transform .32s cubic-bezier(.32,.72,0,1)}
+.pushed #app,.pushed nav{transform:translateX(-30%)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;transform:translateX(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);padding-top:env(safe-area-inset-top,0px)}
+.pushed .sheet{transform:none}
+.sheet-in{max-width:440px;margin:0 auto;padding:30px 20px calc(40px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){#app,nav,.sheet{transition:none}}
+/* Workout set rows: set-type dropdown, per-side reps, effort row */
+.set{grid-template-columns:68px minmax(0,1fr) minmax(0,1fr) 38px}
+.set .step button{width:28px}
+.set .step span{white-space:nowrap;min-width:0}
+.set .step span small{font-size:12px}
+.typesel{position:relative;display:block}
+.typesel select{appearance:none;-webkit-appearance:none;width:100%;font:inherit;font-size:12px;padding:8px 16px 8px 9px;border:0;border-radius:999px;background:var(--sand);color:var(--mute);cursor:pointer}
+.typesel::after{content:"";position:absolute;right:8px;top:50%;width:5px;height:5px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:translateY(-75%) rotate(45deg);pointer-events:none}
+.done .typesel{opacity:.55}
+.lr{display:flex;flex-direction:column;gap:4px}
+.lr .step span small{font-size:11px}
+.effort{display:grid;gap:4px;margin:10px 0 6px}
+.effort small{grid-column:1/-1;margin-bottom:2px}
+.effort button{padding:7px 0;border-radius:999px;background:var(--sand);font-size:13px;color:var(--mute)}
+.effort .on{background:var(--acc);color:var(--on)}
+.step button:disabled{opacity:.35}
+/* Compact dropdown pill (filters, muscle pickers) */
+.sel{position:relative;display:block;min-width:0}
+.sel select{appearance:none;-webkit-appearance:none;width:100%;font:inherit;font-size:14px;padding:9px 26px 9px 14px;border:0;border-radius:999px;background:var(--sand);color:var(--ink);cursor:pointer;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.sel::after{content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:translateY(-75%) rotate(45deg);pointer-events:none}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.grp{font-size:12px;color:var(--mute);margin:10px 0 6px}

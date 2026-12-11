@@ -4,7 +4,7 @@ import { sleepHours } from './sleep'
 
 export const TABLE_LIST = ['profile', 'programs', 'exercises', 'workouts', 'sets', 'foods', 'meals', 'water', 'sleep', 'weights', 'measurements'] as const
 const TABLES = ['profile', 'programs', 'exercises', 'workouts', 'sets', 'foods', 'meals', 'water', 'sleep', 'weights', 'measurements'] as const
-const SETTING_KEYS = ['fitness.unit', 'fitness.dayIdx', 'fitness.activeProgram', 'fitness.foodsV2', 'fitness.review.dismissed', 'fitness.theme']
+const SETTING_KEYS = ['fitness.unit', 'fitness.dayIdx', 'fitness.activeProgram', 'fitness.foodsV2', 'fitness.exercisesV2', 'fitness.review.dismissed', 'fitness.theme', 'fitness.restTimer', 'fitness.effort']
 const SETTING_PREFIXES = ['fitness.complete.']
 export const LAST_BACKUP_KEY = 'fitness.lastBackup'
 const LB = 0.45359237
